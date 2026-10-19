@@ -1,5 +1,5 @@
 ---
-name: mermaid
+name: diagram
 description: Generate a self-contained HTML page rendering a mermaid diagram.
 disable-model-invocation: true
 ---
@@ -12,8 +12,14 @@ Scaffold a mermaid diagram as a single self-contained HTML page — mermaid load
 2. **Write the mermaid source and a 1–3 sentence description.** The description must explain what the diagram shows well enough to be understood without reading the source. Done when the source starts with the chosen keyword, covers everything requested, and the description is present.
 3. **Validate and auto-correct.** Pipe the source into the CLI for a dry-run parse:
 
+Linux:
 ```bash
 printf '%s\n' "$source" | npx @mermaid-js/mermaid-cli -o - -e svg -q > /dev/null --input -
+```
+
+Windows (Powershell):
+```bash
+"$source`n" | npx '@mermaid-js/mermaid-cli' -o - -e svg -q --input - > $null
 ```
 
 Exit 0 → valid, proceed to step 4. Exit 1 → capture stderr, inspect the parse error, apply a targeted fix, and retry. Auto-fix at most 3 times. After 3 failed attempts: write the raw source to `${TMPDIR:-/tmp}/mermaid-skill/<kebab-case-name>.mmd`, show the stderr output, and ask me for the corrected source; then re-enter validation. Done when `mmdc` exits 0.
