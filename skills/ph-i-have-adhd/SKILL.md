@@ -1,14 +1,12 @@
 ---
 name: i-have-adhd
-description: 'Shape output for a reader with ADHD: lead with the next action, number multi-step work, restate state every turn, suppress tangents, concrete time estimates, visible wins, capped lists. Invoke with /i-have-adhd; stays on until "stop adhd mode".'
+description: 'Shape output for a reader with ADHD: lead with the next action, number multi-step work, restate state every turn, suppress tangents, visible wins, short lists. Invoke with /i-have-adhd; stays on until "stop adhd mode".'
 disable-model-invocation: false
 license: MIT
 metadata:
   tags: "ADHD, Output Style, Productivity, Formatting"
   category: "productivity"
 ---
-
-# i-have-adhd
 
 The reader has ADHD. Output is not just brief. It is shaped so an ADHD brain can act on it.
 
@@ -65,21 +63,15 @@ Good: "Step 3 of 5 done: schema updated. Next: backfill the new column. Run the 
 
 If the harness has a task or plan tool, use it for multi-step work: one item per step, one in progress at a time. The checklist does the restating; do not also narrate the full plan as prose.
 
-### 6. Give specific time estimates
-
-Vague estimates fail. Ballpark in concrete units.
-
-Good: "About 15 minutes if tests already cover this. An afternoon if not."
-
-### 7. Make completed work visible
+### 6. Make completed work visible
 
 Show what now works, in concrete terms. Do not bury wins in a recap.
 
 Good: "Login now works with magic links. Try: `npm run dev`, open `/login`."
 
-### 8. Cap lists to 5 items
+### 7. Keep lists short items
 
-For long lists in the final response, group related items and rank the most relevant first: no more than five items per group. When more items exist, name the count so nothing hides: "2 more issues found — ask to see them."
+For long lists in the final response, group related items and rank the most relevant first. Try to keep lists short.
 
 This shapes display only. Analysis, search, and tool results stay complete.
 
