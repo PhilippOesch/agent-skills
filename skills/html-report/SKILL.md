@@ -5,7 +5,7 @@ description: "Self-contained styled HTML reports saved under the configured agen
 
 # HTML Report
 
-Author a styled, self-contained HTML **document** and save it as `report.html` in a timestamped folder under the configured agent-context research folder. Include a Markdown index linking to the report. When opened in a browser, the document has full browser semantics — JavaScript runs, allowlisted CDN libraries load, relative assets resolve, and the user can view it fullscreen, download it, or export it to PDF.
+Author a styled, self-contained HTML **document** and save it as `report.html` in a report folder next to its index entry — an entry created via the agent-context MCP tool `create_entry`. When opened in a browser, the document has full browser semantics — JavaScript runs, allowlisted CDN libraries load, relative assets resolve, and the user can view it fullscreen, download it, or export it to PDF.
 
 This is the right output when the user wants a **deliverable they can keep, share, or print** — an equity research note, an earnings recap, a screen writeup — not a throwaway answer.
 
@@ -15,34 +15,29 @@ This is the right output when the user wants a **deliverable they can keep, shar
 
 ## Storage and Index
 
-Read `~/.config/agent-context-config.json` before writing. Resolve the base path from `knowledge.agentContextPath` and the research folder name from `knowledge.folders.research`; do not hardcode either value. Follow `/home/oeschger/.agents/skills/agent-context/SKILL.md` for naming and frontmatter. Create `<agentContextPath>/<folders.research>/<yyMMddHHmm>-<slug>/`, where the timestamp is the current date and time in `yyMMddHHmm` format and the slug is a short, lower-case, hyphenated report title. Choose a unique name rather than overwriting an existing folder.
+Create the index entry via the agent-context MCP tool `create_entry` with `cwd` = your current working directory, `type` = `research`, `title` = a short report title, and `body` = the Markdown index: a short summary, what the report answers, and a relative link to the report. The tool returns the absolute path of the created entry; the server owns the entry's file name and frontmatter. Placement is the server's too: the entry lands in the global vault by default, or inside the repo when the repo has a `.agent-context.json`.
 
-Place `report.html`, any referenced assets, and a Markdown index named `<yyMMddHHmm>-<slug>.md` in that folder. The index must link to `report.html` with a relative link and include the required `id`, `type`, `audience`, `status`, `created`, `tags`, and `source` frontmatter fields. Use the same timestamp as the folder name for `id`, `type: research`, an ISO date for `created`, and a source identifying the prompt or this skill. For example:
+Derive the report folder from the returned entry path: the entry file path without the `.md` extension (`.../2612061500-my-report.md` → `.../2612061500-my-report/`). The returned entry path is authoritative — never construct the folder name yourself. Write `report.html` into that folder. If the folder already exists, write into it only if it is empty; otherwise report the conflict and stop.
+
+The index body links to the report relatively — just `<folder-name>/report.html`:
 
 ```text
-<agentContextPath>/<folders.research>/2610161124-acme-q4-review/
-  2610161124-acme-q4-review.md
+.../2612061500-acme-q4-review.md          # index entry (created by create_entry)
+.../2612061500-acme-q4-review/
   report.html
-  charts/revenue.png          # optional, referenced as charts/revenue.png
+  charts/revenue.png                      # optional, referenced as charts/revenue.png
 ```
 
 ```markdown
----
-id: 2610161124
-type: research
-audience: both
-status: final
-created: 2026-10-16
-tags: [research, earnings]
-source: html-report skill
----
-
 # Acme Q4 Review
 
-[Open the HTML report](report.html)
+Acme grew Q4 revenue 14% YoY to $3.0B; margins held. Answers how revenue and
+margins developed, what drove them, and the outlook.
+
+[Open the HTML report](2612061500-acme-q4-review/report.html)
 ```
 
-Write the report and assets only in this research subfolder; do not save a duplicate in the task directory. If assets were created elsewhere during analysis, move them into this folder before referencing them.
+Write the report and assets only in the report folder; do not save a duplicate in the task directory. If assets were created elsewhere during analysis, move them into this folder before referencing them.
 
 ## Decide: Which Output?
 
@@ -50,27 +45,27 @@ A report from this skill **can be interactive** (sortable tables, tab/filter con
 
 | Want | Use | Why |
 |---|---|---|
-| A document the user keeps, shares, or exports to PDF — even one that's interactive within itself | **html-report** (this skill) — `report.html` in the configured research subfolder | One HTML document with a Markdown index, PDF-exportable. Interactivity runs client-side over an embedded data snapshot. |
+| A document the user keeps, shares, or exports to PDF — even one that's interactive within itself | **html-report** (this skill) — `report.html` in the report folder next to its index entry | One HTML document with a Markdown index, PDF-exportable. Interactivity runs client-side over an embedded data snapshot. |
 | A quick visualization *inside the chat* (one chart, a metric row, a table) | **inline-widget** (`ShowWidget`) | Appears inline between text; no file, no panel |
 | A **live served app** — refreshing data, server-side compute, multi-page routing, or a dataset too large to embed | **interactive-dashboard** (`GetPreviewUrl`) | A running app with a backend, not a static file. Needed when the data must be fetched live, not embedded. |
 | A simple, short answer | **plain markdown** | A styled HTML document is overkill for a one-paragraph reply |
 
 ## Self-Contained by Default
 
-Write **one** complete HTML file alongside its required Markdown index. Everything in the HTML is inline — no external CSS/JS files, no build step.
+Write **one** complete HTML file into the report folder next to its index entry. Everything in the HTML is inline — no external CSS/JS files, no build step.
 
 ```python
 import json
-from datetime import datetime
 from pathlib import Path
 
-config = json.loads((Path.home() / ".config/agent-context-config.json").read_text(encoding="utf-8"))
-knowledge = config["knowledge"]
-now = datetime.now()
-stamp = now.strftime("%y%m%d%H%M")
-slug = "acme-q4-review"  # short, lower-case, hyphenated report title
-report_dir = Path(knowledge["agentContextPath"]).expanduser() / knowledge["folders"]["research"] / f"{stamp}-{slug}"
-report_dir.mkdir(parents=True, exist_ok=False)
+# 1. create_entry (agent-context MCP tool): cwd = current working dir,
+#    type = "research", title = "Acme Q4 Review", body = the Markdown index
+#    (see Storage and Index). It returns the absolute entry path:
+entry_path = Path(".../2612061500-acme-q4-review.md")
+
+# 2. Report folder = entry path without the ".md" extension:
+report_dir = entry_path.with_suffix("")  # .../2612061500-acme-q4-review/
+#    Write into it only if it does not exist or is empty; otherwise report the conflict.
 
 data = {"labels": ["Q1", "Q2", "Q3", "Q4"], "revenue": [2.1, 2.4, 2.6, 3.0]}
 
@@ -91,22 +86,6 @@ html = f"""<!DOCTYPE html>
 
 with open(report_dir / "report.html", "w", encoding="utf-8") as f:
     f.write(html)
-
-index = f"""---
-id: {stamp}
-type: research
-audience: both
-status: final
-created: {now.date().isoformat()}
-tags: [research, earnings]
-source: html-report skill
----
-
-# Acme Q4 Review
-
-[Open the HTML report](report.html)
-"""
-(report_dir / f"{stamp}-{slug}.md").write_text(index, encoding="utf-8")
 ```
 
 Rules:
@@ -120,9 +99,9 @@ Rules:
 A report can reference sibling assets with **relative paths** so they resolve when opened from the report folder:
 
 ```
-<agentContextPath>/<folders.research>/<yyMMddHHmm>-<slug>/
-  <yyMMddHHmm>-<slug>.md   # links to report.html
-  report.html              # references charts/revenue.png as a relative path
+.../2612061500-acme-q4-review.md   # index entry, links to the folder's report.html
+.../2612061500-acme-q4-review/
+  report.html                      # references charts/revenue.png as a relative path
   charts/
     revenue.png
     margins.png
@@ -138,7 +117,7 @@ Use multi-file for **image-heavy reports** — e.g. when you've generated high-q
 
 Rules:
 - Keep all asset paths **relative** (`charts/revenue.png`, never a leading slash, never an absolute filesystem path).
-- Keep every asset **inside the report's research subfolder**. Do not reference files outside that subfolder.
+- Keep every asset **inside the report folder**. Do not reference files outside that folder.
 - Prefer self-contained when the charts can reasonably be drawn client-side from embedded `DATA`; reach for multi-file when raster images give materially better output.
 
 ## CDN Allowlist
@@ -326,7 +305,7 @@ Aim for 10–11pt body text — the register of a printed research note. Keep ta
 1. **Fetch and validate data** first (check for empty/None); sample or aggregate to a sensible size.
 2. **Read `.agents/skills/ui-design/SKILL.md`** and commit to a typographic pairing + color direction.
 3. **Build** the full document — inline CSS/JS, embed `DATA`, draw charts from it; add the `@media print` block.
-4. **Read the agent-context config and create the timestamped research subfolder** as described in Storage and Index. Write `report.html` (UTF-8) and the Markdown index with required frontmatter and a relative report link in that folder. Image-heavy → place charts in the same folder's `charts/` directory and reference them relatively as `charts/*.png`. Do not write a task-directory duplicate.
+4. **Create the index entry via `create_entry`** (type `research`, see Storage and Index) and write `report.html` (UTF-8) into the derived report folder. Image-heavy → place charts in the folder's `charts/` directory and reference them relatively as `charts/*.png`. Do not write a task-directory duplicate.
 5. **Open it and print-preview**, then cite the report to the user as a clickable link.
 
 Use the Quality Checklist below to verify before delivering.
@@ -335,11 +314,11 @@ Use the Quality Checklist below to verify before delivering.
 
 - [ ] Full `<!DOCTYPE html>` document; CSS and JS inline; only allowlisted CDNs referenced
 - [ ] Data embedded via `<script>const DATA = {json.dumps(..., ensure_ascii=False)}</script>`; large datasets sampled/aggregated
-- [ ] Multi-file (if used): all asset paths relative, all assets under the report's research subfolder
+- [ ] Multi-file (if used): all asset paths relative, all assets under the report folder
 - [ ] Every color in `var(--color-role, #literalFallback)` form — no bare `var()`, no unvariabled hardcodes
 - [ ] Charts: wrapper-div heights, `maintainAspectRatio: false`, `getComputedStyle` + literal fallback for canvas colors
 - [ ] `@media print` block present: hides chrome, `break-inside: avoid`, sane `@page` margins, animations/opacity neutralized
 - [ ] Interactivity (if any): events via `addEventListener` (no inline `on*=`), runs on embedded `DATA` (no live `fetch`), default state is meaningful, controls `.no-print` and collapsed content expands when printing
 - [ ] User's stated preferences (this chat / long-term memory / saved prefs) honored wherever they differ from this skill's defaults
 - [ ] Design follows `.agents/skills/ui-design/SKILL.md` (typography, single accent, profit/loss color discipline, no AI slop)
-- [ ] Config read; `report.html`, any assets, and `<yyMMddHHmm>-<slug>.md` index with required frontmatter and relative report link saved in the timestamped folder under the configured research folder; no task-directory duplicate; numbers correctly formatted; opened and print-previewed; cited to the user as a link
+- [ ] Index entry created via `create_entry` (type `research`); `report.html` and any assets saved in the derived report folder, index linking to it relatively; no task-directory duplicate; numbers correctly formatted; opened and print-previewed; cited to the user as a link
