@@ -9,39 +9,34 @@ disable-model-invocation: true
 
 Goal: write a handoff document so a fresh agent can continue the work.
 
-Done when the handoff file is saved to the configured agent-context folder.
+Done when the handoff is saved as an `agent-context` entry.
 
 ## Steps
 
-1. **Read config**
-   - Path: `~/.config/agent-context-config.json`.
-   - Read `knowledge.agentContextPath` and `knowledge.folders.handoff`.
-
-2. **Create the handoff note**
-   - Folder: `<agentContextPath>/<handoff-folder>/` (usually `40-handoff/`).
-   - Filename: `<yyMMddHHmm>-<slug>.md`.
-   - Slug: lower-case, hyphenated summary of the topic.
-
-3. **Write frontmatter**
-   Include these fields:
-   - `id`: same as the timestamp prefix.
-   - `type`: `handoff`.
-   - `audience`: `agent`.
-   - `status`: `draft`.
-   - `created`: ISO date.
-   - `tags`: relevant tags.
-   - `source`: `handoff`.
-
-4. **Write the body**
-   Include:
+1. **Write the body** (markdown). Include:
    - What was being done and why.
+   - Current state: what is done, what is open.
    - Decisions made, with links to related notes or artifacts.
    - Open questions and blockers.
    - Suggested next steps.
    - Suggested skills the next agent should invoke.
+   - Gotchas and pointers: non-obvious facts the next agent would otherwise rediscover the hard way.
 
-Do not duplicate content already captured in other artifacts (specs, plans, ADRs, issues, commits, diffs). Reference them by path or URL instead.
+2. **Save it** via the `agent-context` MCP tool `create_entry`:
+   - `cwd`: the current working directory.
+   - `type`: `handoffs`.
+   - `title`: short topic slug (lower-case, hyphenated).
+   - `body`: the handoff markdown.
+   - `audience`: `agent`.
 
-Redact any sensitive information, such as API keys, passwords, or personally identifiable information.
+The server picks the file name, frontmatter and folder. Do not construct paths, frontmatter or file names, and do not write entry files directly.
+
+The entry lands in the global vault by default, or inside the repo when the repo has a `.agent-context.json` — the server decides, no need to check.
+
+## Compaction guidance
+
+Do not duplicate content already captured in other artifacts (specs, plans, ADRs, issues, commits, diffs). Reference them by path or URL instead. Keep the body as short as the content allows.
+
+Redact sensitive information, such as API keys, passwords, or personally identifiable information.
 
 If the user passed arguments, treat them as a description of what the next session will focus on and tailor the doc accordingly.
